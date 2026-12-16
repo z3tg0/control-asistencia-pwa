@@ -493,6 +493,52 @@ h2 {
   font-size: 0.875rem;
 }
 
+.modal-subtitle {
+  margin-bottom: 14px;
+}
+
+.edit-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.form-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.form-field label {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.form-field input[type="time"],
+.form-field input[type="text"] {
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--surface-muted);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 0.95rem;
+  outline: none;
+}
+
+.form-field input[type="time"]:focus,
+.form-field input[type="text"]:focus {
+  border-color: var(--primary);
+  background: var(--surface);
+}
+
+.form-error {
+  font-size: 0.82rem;
+  color: var(--danger);
+  font-weight: 600;
+}
+
 .empty-state {
   text-align: center;
   padding: 32px 16px;
@@ -527,6 +573,29 @@ h2 {
 
 .history-table tbody tr:last-child td {
   border-bottom: none;
+}
+
+.row-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.btn-edit-row {
+  background: var(--surface-muted);
+  border: 1px solid var(--border);
+  color: var(--text);
+  cursor: pointer;
+  padding: 4px 10px;
+  border-radius: 6px;
+  font-family: inherit;
+  font-size: 0.78rem;
+  font-weight: 600;
+  transition: background-color 0.15s ease;
+}
+
+.btn-edit-row:hover {
+  background: var(--border);
 }
 
 .btn-delete-row {

@@ -42,6 +42,17 @@
   const elConfirmMessage = document.getElementById("confirm-message");
   const btnConfirmCancel = document.getElementById("confirm-cancel");
   const btnConfirmAccept = document.getElementById("confirm-accept");
+
+  const elEditModal = document.getElementById("edit-modal");
+  const elEditDateLabel = document.getElementById("edit-date-label");
+  const elEditForm = document.getElementById("edit-form");
+  const elEditClockIn = document.getElementById("edit-clock-in");
+  const elEditClockOut = document.getElementById("edit-clock-out");
+  const elEditLocation = document.getElementById("edit-location");
+  const elEditError = document.getElementById("edit-error");
+  const btnEditCancel = document.getElementById("edit-cancel");
+
+  let editingRecordId = null;
   const btnThemeToggle = document.getElementById("theme-toggle");
   const elThemeIcon = document.getElementById("theme-icon");
   const elMetaThemeColor = document.querySelector('meta[name="theme-color"]');
@@ -68,6 +79,22 @@
     if (!ts) return "—";
     const d = new Date(ts);
     return `${pad2(d.getHours())}:${pad2(d.getMinutes())}:${pad2(d.getSeconds())}`;
+  }
+
+  function toTimeInputValue(ts) {
+    if (!ts) return "";
+    const d = new Date(ts);
+    return `${pad2(d.getHours())}:${pad2(d.getMinutes())}:${pad2(d.getSeconds())}`;
+  }
+
+  function parseTimeOnDate(dateKey, timeStr) {
+    if (!timeStr) return null;
+    const [y, m, day] = dateKey.split("-").map(Number);
+    const parts = timeStr.split(":").map(Number);
+    const hh = parts[0] || 0;
+    const mm = parts[1] || 0;
+    const ss = parts[2] || 0;
+    return new Date(y, m - 1, day, hh, mm, ss, 0).getTime();
   }
 
   function formatDurationHMS(ms) {
@@ -291,6 +318,70 @@
     saveRecords();
     render();
     showToast("Entradas archivadas eliminadas");
+  }
+
+  // --- Modal de edición de horarios ---
+  function openEditModal(id) {
+    const record = records.find((r) => r.id === id);
+    if (!record) return;
+
+    editingRecordId = id;
+    elEditDateLabel.textContent = `Fecha: ${formatDateDisplay(record.dateKey)}`;
+    elEditClockIn.value = toTimeInputValue(record.clockIn);
+    elEditClockOut.value = toTimeInputValue(record.clockOut);
+    elEditLocation.value = record.location || "";
+    elEditError.textContent = "";
+    elEditError.classList.add("hidden");
+    elEditModal.classList.remove("hidden");
+    elEditClockIn.focus();
+  }
+
+  function closeEditModal() {
+    editingRecordId = null;
+    elEditModal.classList.add("hidden");
+  }
+
+  function handleEditSubmit(e) {
+    e.preventDefault();
+    const record = records.find((r) => r.id === editingRecordId);
+    if (!record) {
+      closeEditModal();
+      return;
+    }
+
+    const newClockIn = parseTimeOnDate(record.dateKey, elEditClockIn.value);
+    const newClockOut = elEditClockOut.value
+      ? parseTimeOnDate(record.dateKey, elEditClockOut.value)
+      : null;
+
+    if (!newClockIn) {
+      elEditError.textContent = "Debes indicar una hora de entrada válida.";
+      elEditError.classList.remove("hidden");
+      return;
+    }
+
+    if (newClockOut !== null && newClockOut < newClockIn) {
+      elEditError.textContent = "La hora de salida no puede ser anterior a la hora de entrada.";
+      elEditError.classList.remove("hidden");
+      return;
+    }
+
+    record.clockIn = newClockIn;
+    record.clockOut = newClockOut;
+    record.location = elEditLocation.value.trim();
+
+    // Si el turno tenía pausa y se ajustaron las horas, aseguramos que la pausa quede dentro del rango
+    if (record.breakStart && record.breakStart < newClockIn) {
+      record.breakStart = newClockIn;
+    }
+    if (record.breakEnd && newClockOut !== null && record.breakEnd > newClockOut) {
+      record.breakEnd = newClockOut;
+    }
+
+    saveRecords();
+    render();
+    closeEditModal();
+    showToast("Registro actualizado");
   }
 
   // --- Exportación CSV compatible con Excel (UTF-8 BOM) ---
@@ -525,7 +616,10 @@
           >
         </td>
         <td>
-          <button class="btn-delete-row" data-id="${r.id}" type="button" title="Eliminar registro" aria-label="Eliminar registro">✕</button>
+          <div class="row-actions">
+            <button class="btn-edit-row" data-edit-id="${r.id}" type="button" title="Editar entrada y salida" aria-label="Editar horario">Editar</button>
+            <button class="btn-delete-row" data-id="${r.id}" type="button" title="Eliminar registro" aria-label="Eliminar registro">✕</button>
+          </div>
         </td>
       </tr>
     `;
@@ -603,6 +697,11 @@
 
   function attachTableListeners(tbody) {
     tbody.addEventListener("click", (e) => {
+      const editBtn = e.target.closest(".btn-edit-row");
+      if (editBtn && editBtn.dataset.editId) {
+        openEditModal(editBtn.dataset.editId);
+        return;
+      }
       const btn = e.target.closest(".btn-delete-row");
       if (btn && btn.dataset.id) {
         handleDeleteRecord(btn.dataset.id);
@@ -623,6 +722,17 @@
 
   attachTableListeners(elHistoryTbody);
   attachTableListeners(elArchiveTbody);
+
+  elEditForm.addEventListener("submit", handleEditSubmit);
+  btnEditCancel.addEventListener("click", closeEditModal);
+  elEditModal.addEventListener("click", (e) => {
+    if (e.target === elEditModal) closeEditModal();
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && !elEditModal.classList.contains("hidden")) {
+      closeEditModal();
+    }
+  });
 
   // --- PWA: Instalación y estado offline ---
   window.addEventListener("beforeinstallprompt", (e) => {

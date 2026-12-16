@@ -194,6 +194,33 @@
     </div>
   </div>
 
+  <!-- Modal de edición de horarios -->
+  <div id="edit-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="edit-title">
+    <div class="modal-card">
+      <h3 id="edit-title" class="modal-title">Editar horario</h3>
+      <p id="edit-date-label" class="subtitle modal-subtitle"></p>
+      <form id="edit-form" class="edit-form">
+        <div class="form-field">
+          <label for="edit-clock-in">Hora de Entrada</label>
+          <input id="edit-clock-in" type="time" step="1" required>
+        </div>
+        <div class="form-field">
+          <label for="edit-clock-out">Hora de Salida</label>
+          <input id="edit-clock-out" type="time" step="1">
+        </div>
+        <div class="form-field">
+          <label for="edit-location">Ubicación</label>
+          <input id="edit-location" type="text" placeholder="Ej: Oficina Central, Teletrabajo..." autocomplete="off">
+        </div>
+        <p id="edit-error" class="form-error hidden" role="alert"></p>
+        <div class="modal-actions">
+          <button id="edit-cancel" class="btn btn-outline" type="button">Cancelar</button>
+          <button id="edit-save" class="btn btn-primary modal-confirm-btn" type="submit">Guardar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <script src="app.js"></script>
 </body>
 </html>
